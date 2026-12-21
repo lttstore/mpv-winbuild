@@ -1,0 +1,46 @@
+name: FFmpeg patches
+run-name: "FFmpeg patches: ${{ github.event.head_commit.message || 'manual' }}"
+
+# Applies the patches in ffmpeg/ to the FFmpeg commit the build is pinned to and compiles what they touch, with a
+# native compiler: a check of minutes before a build of an hour.
+on:
+  push:
+    paths: ['ffmpeg/**', '.github/workflows/ffmpeg-check.yml']
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/archlinux/archlinux:base-devel
+    steps:
+      - name: Install what the filter needs to compile
+        run: pacman -Syu --noconfirm --needed git nasm vulkan-headers vulkan-icd-loader shaderc zlib
+      - uses: actions/checkout@v7
+      - name: Get FFmpeg at the pinned commit
+        shell: bash
+        run: |
+          commit=$(grep -oP 'GIT_RESET \K[0-9a-f]{40}' patch/1000-pin-versions-and-patch-ffmpeg.patch | head -1)
+          echo "FFmpeg $commit"
+          git init -q src && cd src
+          git remote add origin https://github.com/FFmpeg/FFmpeg.git
+          git fetch -q --depth 1 origin "$commit" && git checkout -q FETCH_HEAD
+          git config user.name check && git config user.email check@localhost
+          git am ../ffmpeg/ffmpeg-*.patch
+      - name: Configure
+        shell: bash
+        working-directory: src
+        run: |
+          ./configure --disable-everything --disable-programs --disable-doc --enable-vulkan \
+            --enable-filter=fruc_vulkan || { tail -60 ffbuild/config.log; exit 1; }
+          grep -E 'CONFIG_FRUC_VULKAN_FILTER|CONFIG_SHADER_COMPRESSION|CONFIG_SPIRV_COMPILER' config_components.h config.h
+          grep -q 'define CONFIG_FRUC_VULKAN_FILTER 1' config_components.h
+      - name: Compile the filter and its shaders
+        shell: bash
+        working-directory: src
+        run: |
+          make -j"$(nproc)" libavfilter/vf_fruc_vulkan.o \
+            libavfilter/vulkan/fruc_grayscale.comp.spv.o \
+            libavfilter/vulkan/fruc_analyse.comp.spv.o \
+            libavfilter/vulkan/fruc_interpolate.comp.spv.o 2>&1 | tee build.log
+          ! grep -E 'vf_fruc_vulkan\.c:[0-9]+:[0-9]+: (warning|error)' build.log

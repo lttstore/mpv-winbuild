@@ -1,0 +1,44 @@
+name: Shaders
+run-name: "Shaders: ${{ github.event.head_commit.message }}"
+
+# Compiles the fruc_vulkan shaders under development the way the FFmpeg build does, for trying them with a build
+# that takes its shaders from a directory.
+on:
+  push:
+    branches: [shaders]
+    paths: ['shaders/**', '.github/workflows/shaders.yml']
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/archlinux/archlinux:base-devel
+    steps:
+      - name: Install the compiler
+        run: pacman -Syu --noconfirm --needed shaderc git
+      - uses: actions/checkout@v7
+      - name: Compile
+        shell: bash
+        run: |
+          mkdir out
+          status=0
+          for dir in shaders/*/; do
+            name=$(basename "$dir")
+            mkdir -p "out/$name"
+            for file in "$dir"*.comp.glsl; do
+              base=$(basename "$file" .glsl)
+              if glslc --target-env=vulkan1.4 --target-spv=spv1.6 -std=460 -O -o "out/$name/$base.spv" "$file" 2> "out/$name/$base.log"; then
+                gzip -nc9 "out/$name/$base.spv" > "out/$name/$base.spv.gz"
+              else
+                status=1
+                echo "::error file=$file::does not compile"
+              fi
+              cat "out/$name/$base.log"
+            done
+          done
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() }}
+        with:
+          name: shaders
+          path: out

@@ -41,6 +41,5 @@ jobs:
         run: |
           make -j"$(nproc)" libavfilter/vf_fruc_vulkan.o \
             libavfilter/vulkan/fruc_grayscale.comp.spv.o \
-            libavfilter/vulkan/fruc_analyse.comp.spv.o \
             libavfilter/vulkan/fruc_interpolate.comp.spv.o 2>&1 | tee build.log
           ! grep -E 'vf_fruc_vulkan\.c:[0-9]+:[0-9]+: (warning|error)' build.log

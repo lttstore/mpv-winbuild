@@ -49,7 +49,7 @@ layout (set = 0, binding = 4) uniform isampler2D flow_bwd;
 /* How much better, in luma, a moving candidate has to match than standing still. */
 #define STILL_BIAS 0.006
 /* Luma difference over which the two best candidates share the pixel. */
-#define SHARE 0.02
+#define SHARE 0.008
 /* Luma difference between the two source frames from which no candidate is
  * trusted, and the nearer frame is shown as it is. */
 #define MISMATCH_LO 0.08

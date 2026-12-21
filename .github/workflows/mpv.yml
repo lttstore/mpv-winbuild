@@ -197,6 +197,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: shinchiro/mpv-winbuild-cmake
+          ref: 75033c1e5b207aee88d0c44a5839331ba64dfb5d
           path: mpv-winbuild-cmake
           fetch-depth: 0
       - name: Prepare
@@ -392,6 +393,8 @@ jobs:
           if [ "${{ matrix.lgpl }}" = "true" ]; then
             git am --3way ../compile-lgpl-libmpv.patch
           fi
+          cp ../ffmpeg/*.patch packages/
+          grep -q 'ffmpeg-\*.patch' packages/ffmpeg.cmake || { echo "::error::the FFmpeg patch hook is missing from packages/ffmpeg.cmake"; exit 1; }
           bash ../build.sh -t '${{ matrix.bit }}' -c '${{ inputs.compiler }}' -s "${{ matrix.lgpl == true && 'true' || 'false' }}"
       - name: Collect logs
         if: ${{ always() }}

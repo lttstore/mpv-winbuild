@@ -1,0 +1,53 @@
+From 7ae6a653cb7d270ea91796b72287f4e7757c553a Mon Sep 17 00:00:00 2001
+From: lttstore <lttstore@users.noreply.github.com>
+Date: Mon, 21 Dec 2026 13:43:55 +1100
+Subject: [PATCH] Pin mpv, FFmpeg and libplacebo; apply FFmpeg patches
+
+Builds stay on the commits of the 2026-12-20 upstream build, and FFmpeg
+takes the patches found next to its package file.
+---
+ packages/ffmpeg.cmake     | 2 ++
+ packages/libplacebo.cmake | 1 +
+ packages/mpv.cmake        | 1 +
+ 3 files changed, 4 insertions(+)
+
+diff --git a/packages/ffmpeg.cmake b/packages/ffmpeg.cmake
+index fc0149d..59b9234 100644
+--- a/packages/ffmpeg.cmake
++++ b/packages/ffmpeg.cmake
+@@ -48,6 +48,8 @@ ExternalProject_Add(ffmpeg
+     SOURCE_DIR ${SOURCE_LOCATION}
+     GIT_CLONE_FLAGS "--sparse --filter=tree:0"
+     GIT_CLONE_POST_COMMAND "sparse-checkout set --no-cone /* !tests/ref/fate"
++    GIT_RESET 34cdb7c1eef758019bbe027b3107d95427e02965
++    PATCH_COMMAND ${EXEC} git am --3way ${CMAKE_CURRENT_SOURCE_DIR}/ffmpeg-*.patch
+     UPDATE_COMMAND ""
+     CONFIGURE_COMMAND ${EXEC} CONF=1 <SOURCE_DIR>/configure
+         --cross-prefix=${TARGET_ARCH}-
+diff --git a/packages/libplacebo.cmake b/packages/libplacebo.cmake
+index b5797dc..540a16a 100644
+--- a/packages/libplacebo.cmake
++++ b/packages/libplacebo.cmake
+@@ -13,6 +13,7 @@ ExternalProject_Add(libplacebo
+     SOURCE_DIR ${SOURCE_LOCATION}
+     GIT_CLONE_FLAGS "--filter=tree:0"
+     GIT_SUBMODULES ""
++    GIT_RESET 4945fe7c19d1e72ef4d1d40f60705273c54d5570
+     UPDATE_COMMAND ""
+     CONFIGURE_COMMAND ""
+     COMMAND bash -c "rm -rf <SOURCE_DIR>/3rdparty/glad"
+diff --git a/packages/mpv.cmake b/packages/mpv.cmake
+index a2954d5..3631378 100644
+--- a/packages/mpv.cmake
++++ b/packages/mpv.cmake
+@@ -28,6 +28,7 @@ ExternalProject_Add(mpv
+     GIT_REPOSITORY https://github.com/mpv-player/mpv.git
+     SOURCE_DIR ${SOURCE_LOCATION}
+     GIT_CLONE_FLAGS "--filter=tree:0"
++    GIT_RESET ec87451370bfe19ad36976bc27658cce1648828d
+     UPDATE_COMMAND ""
+     CONFIGURE_COMMAND ${EXEC} CONF=1 meson setup <BINARY_DIR> <SOURCE_DIR>
+         --prefix=${MINGW_INSTALL_PREFIX}
+-- 
+2.51.0.windows.2
+

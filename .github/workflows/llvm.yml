@@ -76,6 +76,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: shinchiro/mpv-winbuild-cmake
+          ref: 75033c1e5b207aee88d0c44a5839331ba64dfb5d
           path: mpv-winbuild-cmake
           fetch-depth: 0
 
